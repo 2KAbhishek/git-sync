@@ -32,19 +32,35 @@ This is as simple as running `git-sync`
 
 ## ✨ Features
 
-- Sync all your git repos silently
-- Plain text based configuration
+- **Fast & Parallelized**: Concurrently syncs multiple repositories in parallel
+- **Wildcard / Batch Syncing**: Sync entire directories with `~/Projects/*`
+- **Per-Repository Modes**: Configure individual repos for `pull-only`, `push-only`, or full `sync`
+- **Directional CLI Flags**: Force `--pull` or `--push` across all repositories on demand
+- **Quiet Mode**: Run silently (`-q`) in the background via cron or terminal hooks
+- **Safe Rebasing**: Aborts and restores clean repo state if merge conflicts occur
 
 ## Setup
 
-### ⚡ Requirements
+### ⚡ Configuration
 
-You will need a config file with repo paths: `~/.config/git-sync.conf`
+Config file located at: `~/.config/git-sync.conf`
 
 ```text
-# Repositories to sync automatically (one per line)
-~/Projects/repo1
-$HOME/Projects/GitHub/repo2
+# Full sync (pull & push)
+~/Projects/dots2k
+
+# Wildcard batch: discovers all git repositories in directory
+~/Projects/2KAbhishek/*
+
+# Pull only (e.g. reference or upstream repos)
+pull: ~/Reference/linux
+# or suffix syntax:
+~/Docs/wiki | pull
+
+# Push only (e.g. automated backups or log repos)
+push: ~/Backups/vault
+# or suffix syntax:
+~/Backups/notes | push
 ```
 
 ### 🚀 Installation
@@ -58,20 +74,32 @@ cd git-sync
 
 # Or manual symlink
 ln -sfnv "$PWD/git-sync.sh" ~/.local/bin/git-sync
-
-git-sync config # Edit the config file located at $HOME/.config/git-sync.conf
-# or
-git sync config
 ```
 
 ### 💻 Usage
 
 ```bash
-USAGE:
-    git-sync or git sync [c | config | -c | --config]
-Example:
-    git-sync # Sync repos in config file
-    git-sync c # Edit the config file
+# Sync all repositories according to config modes
+git-sync
+
+# Pull only across all repositories
+git-sync -p
+git-sync --pull
+
+# Push only across all repositories
+git-sync -P
+git-sync --push
+
+# Silent mode (no output, ideal for cron jobs)
+git-sync -q
+git-sync --quiet
+
+# Open configuration file in $EDITOR
+git-sync config
+git-sync -c
+
+# Show help & options
+git-sync --help
 ```
 
 ##  Behind The Code
