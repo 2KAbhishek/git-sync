@@ -6,9 +6,24 @@ CLI_MODE=""
 QUIET=false
 MAX_PARALLEL=${GIT_SYNC_PARALLEL:-8}
 
+# Color definitions
+C_RESET=$'\033[0m'
+C_BOLD=$'\033[1m'
+C_GREEN=$'\033[32;1m'
+C_RED=$'\033[31;1m'
+C_CYAN=$'\033[36;1m'
+C_YELLOW=$'\033[33;1m'
+
+# Nerd Font glyphs
+GLYPH_SYNC=""
+GLYPH_OK=""
+GLYPH_FAIL=""
+GLYPH_PULL=""
+GLYPH_PUSH=""
+
 display_help() {
     cat << 'EOF'
-git-sync: Hassle-free automated Git repository syncing 🐙🔄
+git-sync: Hassle-free automated Git repository syncing  
 
 Usage:
   git-sync [options]
@@ -165,13 +180,13 @@ sync_repo() {
 
         if [[ "$QUIET" != true ]]; then
             if [[ -n "$err" ]]; then
-                printf "\033[31m✗\033[0m %-25s \033[31m(%s)\033[0m\n" "$name" "$err"
+                printf "${C_RED}%s${C_RESET} %-25s ${C_RED}(%s)${C_RESET}\n" "$GLYPH_FAIL" "$name" "$err"
             elif [[ "$pulled" == true && "$pushed" == true ]]; then
-                printf "\033[32m✓\033[0m %-25s \033[32m(synced)\033[0m\n" "$name"
+                printf "${C_GREEN}%s${C_RESET} %-25s ${C_GREEN}(synced)${C_RESET}\n" "$GLYPH_OK" "$name"
             elif [[ "$pulled" == true ]]; then
-                printf "\033[36m↓\033[0m %-25s \033[36m(pulled)\033[0m\n" "$name"
+                printf "${C_CYAN}%s${C_RESET} %-25s ${C_CYAN}(pulled)${C_RESET}\n" "$GLYPH_PULL" "$name"
             elif [[ "$pushed" == true ]]; then
-                printf "\033[33m↑\033[0m %-25s \033[33m(pushed)\033[0m\n" "$name"
+                printf "${C_YELLOW}%s${C_RESET} %-25s ${C_YELLOW}(pushed)${C_RESET}\n" "$GLYPH_PUSH" "$name"
             fi
         fi
     )
@@ -188,7 +203,7 @@ if [[ "$QUIET" != true ]]; then
     mode_desc="Syncing"
     [[ "$CLI_MODE" == "pull" ]] && mode_desc="Pulling"
     [[ "$CLI_MODE" == "push" ]] && mode_desc="Pushing"
-    echo -e "\033[32;1m🔄 git-sync:\033[0m $mode_desc ${#REPOS[@]} repositories ($MAX_PARALLEL parallel)..."
+    echo -e "${C_GREEN}${GLYPH_SYNC} git-sync:${C_RESET} $mode_desc ${#REPOS[@]} repositories ($MAX_PARALLEL parallel)..."
 fi
 
 start_time=$(date +%s%N 2>/dev/null || date +%s)
@@ -214,8 +229,8 @@ if [[ "$QUIET" != true ]]; then
         elapsed=$(echo "scale=2; ($end_time - $start_time) / 1000000000" | bc 2>/dev/null || echo "")
     fi
     if [[ -n "$elapsed" ]]; then
-        echo -e "\n\033[32;1m✨ Complete!\033[0m Processed ${#REPOS[@]} repositories in ${elapsed}s."
+        echo -e "\n${C_GREEN}${GLYPH_OK} Complete!${C_RESET} Processed ${#REPOS[@]} repositories in ${elapsed}s."
     else
-        echo -e "\n\033[32;1m✨ Complete!\033[0m Processed ${#REPOS[@]} repositories."
+        echo -e "\n${C_GREEN}${GLYPH_OK} Complete!${C_RESET} Processed ${#REPOS[@]} repositories."
     fi
 fi
