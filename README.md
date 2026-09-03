@@ -51,8 +51,12 @@ $HOME/Projects/GitHub/repo2
 ```bash
 git clone https://github.com/2kabhishek/git-sync
 cd git-sync
-# symlink to a directory in your PATH
-ln -sfnv $PWD/git-sync.sh $HOME/.local/bin/git-sync
+
+# Automated setup
+./setup.sh
+
+# Or manual symlink
+ln -sfnv "$PWD/git-sync.sh" ~/.local/bin/git-sync
 
 git-sync config # Edit the config file located at $HOME/.config/git-sync.conf
 # or
