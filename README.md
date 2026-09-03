@@ -39,10 +39,11 @@ This is as simple as running `git-sync`
 
 ### ⚡ Requirements
 
-You will need a config file with repo paths: "$HOME/.config/git-sync"
+You will need a config file with repo paths: `~/.config/git-sync.conf`
 
-```
-$HOME/Projects/repo1
+```text
+# Repositories to sync automatically (one per line)
+~/Projects/repo1
 $HOME/Projects/GitHub/repo2
 ```
 
