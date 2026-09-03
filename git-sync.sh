@@ -14,32 +14,90 @@ if [ ! -f "$config_file" ]; then
     exit 1
 fi
 
-while IFS= read -r repo_path || [[ -n "$repo_path" ]]; do
-    # Trim leading and trailing whitespace
-    repo_path="${repo_path#"${repo_path%%[![:space:]]*}"}"
-    repo_path="${repo_path%"${repo_path##*[![:space:]]}"}"
+load_repos() {
+    local config="$1"
+    REPOS=()
+    declare -A repo_index
 
-    # Skip empty lines and comments
-    [[ -z "$repo_path" || "$repo_path" == \#* ]] && continue
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        # Trim leading and trailing whitespace
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
 
-    # Safe path expansion (~, $HOME, ${HOME})
-    repo_path="${repo_path/#\~/$HOME}"
-    repo_path="${repo_path/#\$HOME/$HOME}"
-    repo_path="${repo_path/#\$\{HOME\}/$HOME}"
+        # Skip empty lines and comments
+        [[ -z "$line" || "$line" == \#* ]] && continue
 
-    if [[ ! -d "$repo_path/.git" ]]; then
-        echo "Warning: '$repo_path' is not a valid git repository. Skipping." >&2
-        continue
-    fi
+        local mode="sync"
+        local path="$line"
 
+        # Mode prefix (e.g. "pull: path" or "pull path")
+        if [[ "$path" =~ ^(pull|push):[[:space:]]*(.*)$ ]]; then
+            mode="${BASH_REMATCH[1]}"
+            path="${BASH_REMATCH[2]}"
+        elif [[ "$path" =~ ^(pull|push)[[:space:]]+(.*)$ ]]; then
+            mode="${BASH_REMATCH[1]}"
+            path="${BASH_REMATCH[2]}"
+        # Mode suffix (e.g. "path | pull" or "path:pull")
+        elif [[ "$path" =~ ^(.*)[[:space:]]*\|[[:space:]]*(pull|push)$ ]]; then
+            path="${BASH_REMATCH[1]}"
+            mode="${BASH_REMATCH[2]}"
+        elif [[ "$path" =~ ^(.*):(pull|push)$ ]]; then
+            path="${BASH_REMATCH[1]}"
+            mode="${BASH_REMATCH[2]}"
+        fi
+
+        # Clean and expand path
+        path="${path#"${path%%[![:space:]]*}"}"
+        path="${path%"${path##*[![:space:]]}"}"
+        path="${path/#\~/$HOME}"
+        path="${path/#\$HOME/$HOME}"
+        path="${path/#\$\{HOME\}/$HOME}"
+
+        # Wildcard directory matching (e.g. ~/Projects/*)
+        if [[ "$path" == *\/\* || "$path" == *\* ]]; then
+            local base_dir="${path%\*}"
+            base_dir="${base_dir%/}"
+            if [[ -d "$base_dir" ]]; then
+                for sub in "$base_dir"/*; do
+                    if [[ -d "$sub/.git" && -z "${repo_index[$sub]:-}" ]]; then
+                        repo_index["$sub"]="${#REPOS[@]}"
+                        REPOS+=("$sub|$mode")
+                    fi
+                done
+            else
+                echo "Warning: Directory '$base_dir' not found. Skipping wildcard." >&2
+            fi
+        else
+            if [[ -d "$path/.git" ]]; then
+                if [[ -n "${repo_index[$path]:-}" ]]; then
+                    local idx="${repo_index[$path]}"
+                    REPOS[idx]="$path|$mode"
+                else
+                    repo_index["$path"]="${#REPOS[@]}"
+                    REPOS+=("$path|$mode")
+                fi
+            else
+                echo "Warning: '$path' is not a valid git repository. Skipping." >&2
+            fi
+        fi
+    done <"$config"
+}
+
+load_repos "$config_file"
+
+for item in "${REPOS[@]}"; do
+    IFS='|' read -r repo_path repo_mode <<< "$item"
     (
         cd "$repo_path" || exit 1
-        if git pull --rebase --autostash >/dev/null 2>&1; then
-            git push >/dev/null 2>&1
-        else
-            git rebase --abort >/dev/null 2>&1 || true
+        if [[ "$repo_mode" == "sync" || "$repo_mode" == "pull" ]]; then
+            if ! git pull --rebase --autostash >/dev/null 2>&1; then
+                git rebase --abort >/dev/null 2>&1 || true
+            fi
+        fi
+        if [[ "$repo_mode" == "sync" || "$repo_mode" == "push" ]]; then
+            git push >/dev/null 2>&1 || true
         fi
     ) &
-done <"$config_file"
+done
 
 wait
