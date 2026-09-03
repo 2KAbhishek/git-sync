@@ -34,6 +34,12 @@ while IFS= read -r repo_path || [[ -n "$repo_path" ]]; do
 
     (
         cd "$repo_path" || exit 1
-        (git pull --rebase --autostash && git push) >/dev/null 2>&1 &
+        if git pull --rebase --autostash >/dev/null 2>&1; then
+            git push >/dev/null 2>&1
+        else
+            git rebase --abort >/dev/null 2>&1 || true
+        fi
     ) &
 done <"$config_file"
+
+wait
