@@ -14,8 +14,24 @@ if [ ! -f "$config_file" ]; then
     exit 1
 fi
 
-while IFS= read -r repo_path; do
-    eval repo_path="$repo_path"
+while IFS= read -r repo_path || [[ -n "$repo_path" ]]; do
+    # Trim leading and trailing whitespace
+    repo_path="${repo_path#"${repo_path%%[![:space:]]*}"}"
+    repo_path="${repo_path%"${repo_path##*[![:space:]]}"}"
+
+    # Skip empty lines and comments
+    [[ -z "$repo_path" || "$repo_path" == \#* ]] && continue
+
+    # Safe path expansion (~, $HOME, ${HOME})
+    repo_path="${repo_path/#\~/$HOME}"
+    repo_path="${repo_path/#\$HOME/$HOME}"
+    repo_path="${repo_path/#\$\{HOME\}/$HOME}"
+
+    if [[ ! -d "$repo_path/.git" ]]; then
+        echo "Warning: '$repo_path' is not a valid git repository. Skipping." >&2
+        continue
+    fi
+
     (
         cd "$repo_path" || exit 1
         (git pull --rebase --autostash && git push) >/dev/null 2>&1 &
