@@ -65,6 +65,14 @@ push: ~/Backups/vault
 
 ### 🚀 Installation
 
+#### 🍺 Homebrew (macOS arm64 & Linux)
+
+```bash
+brew install 2KAbhishek/tap/git-sync
+```
+
+#### 🛠️ From Source
+
 ```bash
 git clone https://github.com/2kabhishek/git-sync
 cd git-sync
